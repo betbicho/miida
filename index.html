@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Player TV+</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;}
+:root{
+ --primary:#000000;
+ --secondary:#0a0a0a;
+ --accent:#6366f1;--accent-hover:#4f46e5;
+ --success:#10b981;--text-primary:#ffffff;--text-secondary:#a1a1aa;
+ --border:#1c1c1c;--card-bg:#0d0d0d;
+ --gradient:linear-gradient(135deg,#6366f1 0%,#8b5cf6 50%,#d946ef 100%);
+}
+body{background:var(--primary);color:var(--text-primary);min-height:100vh;}
+.container{display:flex;flex-direction:column;padding:15px;gap:15px;}
+.news-ticker{background:var(--gradient);color:#fff;padding:12px 0;border-radius:12px;overflow:hidden;display:flex;align-items:center;}
+.ticker-content{display:flex;animation:ticker 25s linear infinite;white-space:nowrap;align-items:center;}
+.ticker-item{padding:0 30px;font-weight:600;}
+@keyframes ticker{0%{transform:translateX(100%);}100%{transform:translateX(-100%);}}
+.main-content{display:grid;grid-template-columns:320px 1fr;gap:15px;}
+.side-panel,.gif-main-area{background:var(--card-bg);border-radius:12px;padding:20px;border:1px solid var(--border);display:flex;flex-direction:column;gap:15px;}
+.panel-section{background:var(--secondary);border-radius:10px;padding:15px;border:1px solid var(--border);}
+.section-title{font-weight:700;margin-bottom:10px;}
+.btn,.file-label{background:var(--secondary);color:var(--text-primary);border:1px solid var(--border);padding:10px;border-radius:8px;cursor:pointer;transition:.3s;font-weight:600;}
+.btn:hover,.file-label:hover{background:var(--accent);}
+.btn-toggle.active{background:var(--accent);}
+.file-input{display:none;}
+.control-row{display:flex;gap:8px;flex-wrap:wrap;}
+.playlist{max-height:150px;overflow-y:auto;background:var(--primary);border-radius:8px;border:1px solid var(--border);padding:8px;}
+.playlist-item{padding:8px;border-radius:6px;cursor:pointer;font-size:14px;}
+.playlist-item.active{background:var(--accent);}
+.progress-container{background:var(--primary);border-radius:6px;height:6px;margin:12px 0;cursor:pointer;border:1px solid var(--border);}
+.progress-bar{background:var(--gradient);height:100%;width:0%;}
+.status-indicator{display:flex;align-items:center;gap:8px;font-size:13px;padding:8px;background:var(--primary);border-radius:8px;border:1px solid var(--border);}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--text-secondary);}
+.status-dot.active{background:var(--success);}
+.gif-display-container{display:flex;justify-content:center;align-items:center;background:var(--secondary);border-radius:10px;padding:15px;min-height:250px;}
+.gif-display{max-width:95%;max-height:95%;border-radius:8px;}
+iframe.youtube-player{width:100%;height:280px;border-radius:10px;border:2px solid var(--border);background:#000;}
+footer{text-align:center;padding:12px;color:var(--text-secondary);font-size:12px;background:var(--card-bg);border-radius:8px;border:1px solid var(--border);}
+@media(max-width:1200px){.main-content{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="container">
+ <div class="news-ticker">
+  <div class="ticker-content">
+   <div class="ticker-item"> Roger Player TV+ — Agora com YouTube e salvamento automático!</div>
+   <div class="ticker-item">Interface otimizada para Smart TVs</div>
+   <div class="ticker-item"> Design moderno e responsivo</div>
+  </div>
+ </div>
+
+ <div class="main-content">
+  <!-- Painel lateral -->
+  <div class="side-panel">
+   <div class="panel-section">
+    <div class="section-title"> Controles</div>
+    <div class="control-row">
+     <button class="btn" id="playBtn">▶</button>
+     <button class="btn" id="pauseBtn">⏸</button>
+     <button class="btn" id="stopBtn">⏹</button>
+    </div>
+    <div class="control-row">
+     <button class="btn" id="prevBtn">⏮</button>
+     <button class="btn" id="nextBtn">⏭</button>
+    </div>
+   </div>
+
+   <div class="panel-section">
+    <div class="section-title"> Volume</div>
+    <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.7">
+    <div class="progress-container" id="progressContainer">
+     <div class="progress-bar" id="progressBar"></div>
+    </div>
+   </div>
+
+   <div class="panel-section">
+    <div class="section-title"> Opções</div>
+    <button class="btn btn-toggle" id="repeatAudioBtn">🔁 Repetir</button>
+    <label for="audioFile" class="file-label"> Músicas</label>
+    <input type="file" id="audioFile" class="file-input" accept="audio/*" multiple>
+    <button class="btn" id="exampleAudioBtn"> Exemplos</button>
+    <button class="btn" id="clearAudioBtn"> Limpar Lista</button> <!-- NOVO -->
+   </div>
+
+   <div class="panel-section">
+    <div class="section-title"> Playlist</div>
+    <div class="playlist" id="audioPlaylist"></div>
+   </div>
+
+   <div class="panel-section">
+    <div class="status-indicator">
+     <div class="status-dot" id="audioStatus"></div>
+     <span id="audioStatusText">Pronto</span>
+    </div>
+   </div>
+  </div>
+
+  <!-- Área principal -->
+  <div class="gif-main-area">
+   <div class="gif-display-container">
+    <img id="gifDisplay" class="gif-display" src="roxo (1).gif" alt="">
+   </div>
+
+   <div class="control-row">
+    <label for="gifFile" class="file-label"> GIF</label>
+    <input type="file" id="gifFile" class="file-input" accept="image/gif">
+    <button class="btn btn-toggle" id="repeatGifBtn">🔄 Repetir</button>
+   </div>
+
+   <div class="status-indicator">
+    <div class="status-dot active" id="gifStatus"></div>
+    <span id="gifStatusText">GIF de exemplo</span>
+   </div>
+
+   <!-- YouTube -->
+   <div class="youtube-section">
+    <div class="section-title">📺 YouTube</div>
+    <div class="youtube-input-group control-row">
+     <input type="text" id="youtubeLink" class="youtube-input" placeholder="Cole o link do YouTube..." style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--secondary);color:var(--text-primary);">
+     <button class="btn" id="addYoutubeBtn">➕ Adicionar</button>
+    </div>
+    <iframe id="youtubePlayer" class="youtube-player" src="" frameborder="0" allowfullscreen></iframe>
+    <div class="control-row">
+     <button class="btn" id="ytPrevBtn">⏮</button>
+     <button class="btn" id="ytNextBtn">⏭</button>
+     <button class="btn btn-toggle" id="ytRepeatBtn">🔁 Repetir</button>
+     <button class="btn btn-toggle" id="ytShuffleBtn">🔀 Aleatório</button>
+     <button class="btn" id="ytClearBtn"> Limpar Lista</button>
+    </div>
+    <div class="panel-section" style="margin-top:10px;">
+     <div class="section-title">🎬 Playlist YouTube</div>
+     <div class="playlist" id="youtubePlaylist"></div>
+    </div>
+    <div class="status-indicator">
+     <div class="status-dot" id="youtubeStatus"></div>
+     <span id="youtubeStatusText">Aguardando link</span>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <footer>Player TV+ © 2025 — Com salvamento automático</footer>
+</div>
+
+<script>
+/* ===== ÁUDIO ===== */
+const audioPlayer=new Audio();
+const playBtn=document.getElementById('playBtn');
+const pauseBtn=document.getElementById('pauseBtn');
+const stopBtn=document.getElementById('stopBtn');
+const nextBtn=document.getElementById('nextBtn');
+const prevBtn=document.getElementById('prevBtn');
+const volumeSlider=document.getElementById('volumeSlider');
+const progressBar=document.getElementById('progressBar');
+const progressContainer=document.getElementById('progressContainer');
+const repeatAudioBtn=document.getElementById('repeatAudioBtn');
+const exampleAudioBtn=document.getElementById('exampleAudioBtn');
+const clearAudioBtn=document.getElementById('clearAudioBtn');
+const audioPlaylist=document.getElementById('audioPlaylist');
+const audioFile=document.getElementById('audioFile');
+const audioStatus=document.getElementById('audioStatus');
+const audioStatusText=document.getElementById('audioStatusText');
+let playlist=[],currentTrackIndex=-1,isAudioRepeating=false;
+
+function saveAudioPlaylist(){localStorage.setItem('audioPlaylist',JSON.stringify(playlist));localStorage.setItem('audioIndex',currentTrackIndex);}
+function loadAudioPlaylist(){const s=localStorage.getItem('audioPlaylist');if(s){playlist=JSON.parse(s);currentTrackIndex=parseInt(localStorage.getItem('audioIndex'))||0;updatePlaylistUI();if(playlist.length>0)loadTrack(currentTrackIndex);}}
+
+function updatePlaylistUI(){
+ audioPlaylist.innerHTML='';
+ playlist.forEach((t,i)=>{
+  const el=document.createElement('div');
+  el.classList.add('playlist-item');
+  if(i===currentTrackIndex)el.classList.add('active');
+  el.textContent=t.name;
+  el.onclick=()=>loadTrack(i);
+  audioPlaylist.appendChild(el);
+ });
+}
+
+function loadTrack(i){
+ if(i<0||i>=playlist.length)return;
+ currentTrackIndex=i;
+ audioPlayer.src=playlist[i].url;
+ audioPlayer.play();
+ audioStatus.classList.add('active');
+ audioStatusText.textContent='Tocando';
+ updatePlaylistUI();
+ saveAudioPlaylist();
+}
+
+playBtn.onclick=()=>audioPlayer.play();
+pauseBtn.onclick=()=>audioPlayer.pause();
+stopBtn.onclick=()=>{audioPlayer.pause();audioPlayer.currentTime=0;};
+nextBtn.onclick=()=>{if(playlist.length){currentTrackIndex=(currentTrackIndex+1)%playlist.length;loadTrack(currentTrackIndex);}};
+prevBtn.onclick=()=>{if(playlist.length){currentTrackIndex=(currentTrackIndex-1+playlist.length)%playlist.length;loadTrack(currentTrackIndex);}};
+volumeSlider.oninput=()=>audioPlayer.volume=volumeSlider.value;
+progressContainer.onclick=e=>{const pos=e.offsetX/progressContainer.clientWidth;audioPlayer.currentTime=pos*audioPlayer.duration;};
+repeatAudioBtn.onclick=()=>{isAudioRepeating=!isAudioRepeating;audioPlayer.loop=isAudioRepeating;repeatAudioBtn.classList.toggle('active',isAudioRepeating);};
+audioPlayer.ontimeupdate=()=>{progressBar.style.width=`${(audioPlayer.currentTime/audioPlayer.duration)*100}%`;};
+audioPlayer.onended=()=>{if(!isAudioRepeating)nextBtn.click();};
+exampleAudioBtn.onclick=()=>{playlist=[{name:"Exemplo 1",url:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"},{name:"Exemplo 2",url:"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"}];loadTrack(0);updatePlaylistUI();saveAudioPlaylist();};
+audioFile.onchange=e=>{playlist=Array.from(e.target.files).map(f=>({name:f.name,url:URL.createObjectURL(f)}));loadTrack(0);updatePlaylistUI();saveAudioPlaylist();};
+
+/* 🧹 Limpar playlist de Áudio */
+clearAudioBtn.onclick=()=>{
+ playlist=[];
+ currentTrackIndex=-1;
+ audioPlayer.pause();
+ audioPlayer.src='';
+ updatePlaylistUI();
+ audioStatus.classList.remove('active');
+ audioStatusText.textContent='Lista limpa';
+ localStorage.removeItem('audioPlaylist');
+ localStorage.removeItem('audioIndex');
+};
+
+/* ===== GIF ===== */
+const gifFile=document.getElementById('gifFile');
+const gifDisplay=document.getElementById('gifDisplay');
+const repeatGifBtn=document.getElementById('repeatGifBtn');
+const gifStatusText=document.getElementById('gifStatusText');
+let isGifRepeating=false;
+gifFile.onchange=e=>{const f=e.target.files[0];if(!f)return;gifDisplay.src=URL.createObjectURL(f);gifStatusText.textContent='GIF carregado';};
+repeatGifBtn.onclick=()=>{isGifRepeating=!isGifRepeating;repeatGifBtn.classList.toggle('active',isGifRepeating);gifStatusText.textContent=isGifRepeating?'Repetindo':'Padrão';};
+
+/* ===== YOUTUBE ===== */
+function getYouTubeEmbedURL(url){const m=url.match(/(?:youtube\.com\/.*v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);return m?`https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0&modestbranding=1`:null;}
+const youtubeLink=document.getElementById('youtubeLink');
+const addYoutubeBtn=document.getElementById('addYoutubeBtn');
+const youtubePlayer=document.getElementById('youtubePlayer');
+const youtubeStatus=document.getElementById('youtubeStatus');
+const youtubeStatusText=document.getElementById('youtubeStatusText');
+const youtubePlaylist=document.getElementById('youtubePlaylist');
+const ytPrevBtn=document.getElementById('ytPrevBtn');
+const ytNextBtn=document.getElementById('ytNextBtn');
+const ytRepeatBtn=document.getElementById('ytRepeatBtn');
+const ytShuffleBtn=document.getElementById('ytShuffleBtn');
+const ytClearBtn=document.getElementById('ytClearBtn');
+let ytList=[],currentYtIndex=-1,isYtRepeating=false,isYtShuffle=false;
+
+function saveYT(){localStorage.setItem('ytList',JSON.stringify(ytList));localStorage.setItem('ytIndex',currentYtIndex);}
+function loadYT(){const s=localStorage.getItem('ytList');if(s){ytList=JSON.parse(s);currentYtIndex=parseInt(localStorage.getItem('ytIndex'))||0;updateYoutubePlaylistUI();if(ytList.length>0)loadYoutubeVideo(currentYtIndex);}}
+
+function updateYoutubePlaylistUI(){
+ youtubePlaylist.innerHTML='';
+ ytList.forEach((item,i)=>{
+  const el=document.createElement('div');
+  el.classList.add('playlist-item');
+  if(i===currentYtIndex)el.classList.add('active');
+  el.textContent=item.title;
+  el.onclick=()=>loadYoutubeVideo(i);
+  youtubePlaylist.appendChild(el);
+ });
+}
+
+function loadYoutubeVideo(i){
+ if(i<0||i>=ytList.length)return;
+ currentYtIndex=i;
+ youtubePlayer.src=ytList[i].embed;
+ youtubeStatus.classList.add('active');
+ youtubeStatusText.textContent=`Tocando: ${ytList[i].title}`;
+ updateYoutubePlaylistUI();
+ saveYT();
+}
+
+addYoutubeBtn.onclick=()=>{
+ const url=youtubeLink.value.trim();
+ const embed=getYouTubeEmbedURL(url);
+ if(embed){
+  const id=embed.match(/embed\/([a-zA-Z0-9_-]{11})/)[1];
+  const title=`https://youtu.be/${id}`;
+  ytList.push({title,embed});
+  youtubeLink.value='';
+  if(ytList.length===1)loadYoutubeVideo(0);
+  updateYoutubePlaylistUI();
+  saveYT();
+ }else{
+  youtubeStatus.classList.remove('active');
+  youtubeStatusText.textContent='Link inválido';
+ }
+};
+ytNextBtn.onclick=()=>{if(!ytList.length)return;if(isYtShuffle){currentYtIndex=Math.floor(Math.random()*ytList.length);}else{currentYtIndex=(currentYtIndex+1)%ytList.length;}loadYoutubeVideo(currentYtIndex);};
+ytPrevBtn.onclick=()=>{if(!ytList.length)return;currentYtIndex=(currentYtIndex-1+ytList.length)%ytList.length;loadYoutubeVideo(currentYtIndex);};
+ytRepeatBtn.onclick=()=>{isYtRepeating=!isYtRepeating;ytRepeatBtn.classList.toggle('active',isYtRepeating);};
+ytShuffleBtn.onclick=()=>{isYtShuffle=!isYtShuffle;ytShuffleBtn.classList.toggle('active',isYtShuffle);};
+
+/* 🧹 Limpar lista do YouTube */
+ytClearBtn.onclick=()=>{
+ ytList=[];
+ currentYtIndex=-1;
+ youtubePlayer.src='';
+ updateYoutubePlaylistUI();
+ youtubeStatus.classList.remove('active');
+ youtubeStatusText.textContent='Lista limpa';
+ localStorage.removeItem('ytList');
+ localStorage.removeItem('ytIndex');
+};
+
+youtubeLink.addEventListener('keypress',e=>{if(e.key==='Enter')addYoutubeBtn.click();});
+
+/* ===== Inicialização ===== */
+loadAudioPlaylist();
+loadYT();
+</script>
+</body>
+</html>
